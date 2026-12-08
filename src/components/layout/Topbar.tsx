@@ -19,7 +19,11 @@ export function Topbar({
 }: TopbarProps) {
   const { pathname } = useLocation()
   const activePage =
-    navigationItems.find((item) => item.path === pathname) ?? navigationItems[0]
+    navigationItems.find(
+      (item) =>
+        item.path === pathname ||
+        (item.path !== '/' && pathname.startsWith(`${item.path}/`)),
+    ) ?? navigationItems[0]
 
   return (
     <header className="sticky top-0 z-30 flex h-[76px] items-center justify-between border-b border-white/[0.06] bg-background/90 px-4 backdrop-blur-xl sm:px-6 lg:px-9">
