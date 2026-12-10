@@ -3,13 +3,29 @@ import { Link } from 'react-router-dom'
 import { PageHeading } from '@/components/ui/PageHeading'
 import { ProgressBar } from '@/features/learning/components/ProgressBar'
 import { useLearningService } from '@/features/learning/hooks/useLearningService'
+import { LearningServiceStatus } from '@/features/learning/components/LearningServiceStatus'
 import {
   calculateMissionProgress,
   calculatePhaseProgress,
 } from '@/features/learning/utils/progress'
 
 export function RoadmapPage() {
-  const { snapshot, service } = useLearningService()
+  const learning = useLearningService()
+  if (
+    !learning.snapshot ||
+    !learning.service ||
+    learning.lifecycle !== 'ready'
+  ) {
+    return (
+      <LearningServiceStatus
+        lifecycle={learning.lifecycle}
+        connection={learning.connection}
+        error={learning.error}
+        retry={learning.retry}
+      />
+    )
+  }
+  const { snapshot, service } = learning
   const phases = service.getPhases()
   const missions = service.getMissions()
   const progress = calculateMissionProgress(snapshot)
@@ -17,6 +33,12 @@ export function RoadmapPage() {
 
   return (
     <>
+      <LearningServiceStatus
+        lifecycle={learning.lifecycle}
+        connection={learning.connection}
+        error={learning.error}
+        retry={learning.retry}
+      />
       <PageHeading
         eyebrow="Learning path · December 2026 — April 2027"
         title="My Roadmap"

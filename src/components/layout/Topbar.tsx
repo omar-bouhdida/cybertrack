@@ -2,9 +2,11 @@ import {
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
+  LogOut,
 } from 'lucide-react'
-import { useLocation } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { navigationItems } from '@/config/navigation'
+import { useAuth } from '@/features/auth/useAuth'
 
 interface TopbarProps {
   isCollapsed: boolean
@@ -18,6 +20,19 @@ export function Topbar({
   onOpenMobileMenu,
 }: TopbarProps) {
   const { pathname } = useLocation()
+  const navigate = useNavigate()
+  const { profile, user, signOut } = useAuth()
+  const displayName =
+    profile?.full_name?.trim() ||
+    profile?.username?.trim() ||
+    user?.email?.split('@')[0] ||
+    'My workspace'
+  const initials = displayName
+    .split(/\s+/)
+    .map((part) => part[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase()
   const activePage =
     navigationItems.find(
       (item) =>
@@ -60,14 +75,26 @@ export function Topbar({
           <span className="size-1.5 rounded-full bg-cyan shadow-[0_0_8px_rgba(34,211,238,0.65)]" />
           Local workspace
         </div>
-        <div className="flex items-center gap-2 rounded-lg py-1.5 pl-1.5 pr-1">
+        <button
+          type="button"
+          onClick={() => navigate('/settings')}
+          className="flex items-center gap-2 rounded-lg py-1.5 pl-1.5 pr-1 transition hover:bg-white/[0.04]"
+        >
           <span className="flex size-8 items-center justify-center rounded-lg border border-purple/20 bg-purple/[0.12] text-[11px] font-semibold text-purple">
-            CT
+            {initials || 'CT'}
           </span>
           <span className="hidden text-[11px] font-medium text-slate-200 sm:block">
-            My workspace
+            {displayName}
           </span>
-        </div>
+        </button>
+        <button
+          type="button"
+          aria-label="Sign out"
+          onClick={() => void signOut().finally(() => navigate('/login', { replace: true }))}
+          className="rounded-lg p-2 text-muted-foreground transition hover:bg-white/[0.06] hover:text-slate-200"
+        >
+          <LogOut size={16} />
+        </button>
       </div>
     </header>
   )

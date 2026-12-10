@@ -18,6 +18,8 @@ function createSnapshot(
   for (const mission of developmentMissions) {
     const state: MissionUserState = {
       status: statusByMissionId[mission.id] ?? 'available',
+      startedAt: null,
+      completedAt: null,
       completedTaskIds: [],
       elapsedSeconds: 0,
       timerStartedAt: null,

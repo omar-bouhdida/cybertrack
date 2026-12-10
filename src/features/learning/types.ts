@@ -87,6 +87,8 @@ export interface EvidenceLink {
 
 export interface MissionUserState {
   status: MissionStatus
+  startedAt: string | null
+  completedAt: string | null
   completedTaskIds: string[]
   elapsedSeconds: number
   timerStartedAt: number | null
@@ -118,23 +120,61 @@ export interface PhaseProgress {
 
 export type ServiceResult =
   | { success: true }
-  | { success: false; error: string }
+  | {
+      success: false
+      error: string
+      code?:
+        | 'not_found'
+        | 'invalid_transition'
+        | 'checklist_incomplete'
+        | 'checklist_not_persisted'
+        | 'network'
+        | 'authentication'
+        | 'database'
+        | 'conflict'
+        | 'unsupported_status'
+        | 'disposed'
+        | 'stale'
+    }
+
+export type LearningServiceLifecycle =
+  | 'loading'
+  | 'ready'
+  | 'error'
+
+export type LearningConnectionState =
+  | 'online'
+  | 'offline'
+  | 'authentication_error'
+
+export interface LearningServiceView {
+  snapshot: LearningServiceSnapshot
+  lifecycle: LearningServiceLifecycle
+  connection: LearningConnectionState
+  error: string | null
+  savingMissionIds: readonly string[]
+}
 
 export interface LearningService {
+  readonly userId: string
   getSnapshot(): LearningServiceSnapshot
+  getView(): LearningServiceView
   subscribe(listener: () => void): () => void
+  initialize(): Promise<ServiceResult>
+  refresh(): Promise<ServiceResult>
+  dispose(): void
   getPhases(): LearningPhase[]
   getPhase(phaseId: string): LearningPhase | undefined
   getMissions(): LearningMission[]
   getMission(missionId: string): LearningMission | undefined
   getCurriculumSlots(): CurriculumSlot[]
-  startMission(missionId: string): ServiceResult
-  skipMission(missionId: string): ServiceResult
-  restoreMission(missionId: string): ServiceResult
-  toggleTask(missionId: string, taskId: string): ServiceResult
-  completeMission(missionId: string): ServiceResult
+  startMission(missionId: string): Promise<ServiceResult>
+  skipMission(missionId: string): Promise<ServiceResult>
+  restoreMission(missionId: string): Promise<ServiceResult>
+  toggleTask(missionId: string, taskId: string): Promise<ServiceResult>
+  completeMission(missionId: string): Promise<ServiceResult>
   setPersonalNotes(missionId: string, notes: string): ServiceResult
-  startTimer(missionId: string): ServiceResult
+  startTimer(missionId: string): Promise<ServiceResult>
   stopTimer(missionId: string): ServiceResult
   resetTimer(missionId: string): ServiceResult
   addEvidenceLink(

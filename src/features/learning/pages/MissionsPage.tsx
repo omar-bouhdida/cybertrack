@@ -16,6 +16,7 @@ import type {
   MissionStatus,
 } from '@/features/learning/types'
 import { useLearningService } from '@/features/learning/hooks/useLearningService'
+import { LearningServiceStatus } from '@/features/learning/components/LearningServiceStatus'
 import { filterMissions } from '@/features/learning/utils/missionFilters'
 import { calculateMissionProgress } from '@/features/learning/utils/progress'
 
@@ -38,7 +39,45 @@ const selectClass =
   'h-10 w-full rounded-lg border border-white/[0.09] bg-[#0d1422] px-3 text-[10px] text-slate-300 outline-none focus:border-cyan/40 sm:w-auto'
 
 export function MissionsPage() {
-  const { snapshot, service } = useLearningService()
+  const learning = useLearningService()
+  if (
+    !learning.snapshot ||
+    !learning.service ||
+    learning.lifecycle !== 'ready'
+  ) {
+    return (
+      <LearningServiceStatus
+        lifecycle={learning.lifecycle}
+        connection={learning.connection}
+        error={learning.error}
+        retry={learning.retry}
+      />
+    )
+  }
+
+  return (
+    <>
+      <LearningServiceStatus
+        lifecycle={learning.lifecycle}
+        connection={learning.connection}
+        error={learning.error}
+        retry={learning.retry}
+      />
+      <MissionsPageContent
+        snapshot={learning.snapshot}
+        service={learning.service}
+      />
+    </>
+  )
+}
+
+function MissionsPageContent({
+  snapshot,
+  service,
+}: {
+  snapshot: NonNullable<ReturnType<typeof useLearningService>['snapshot']>
+  service: NonNullable<ReturnType<typeof useLearningService>['service']>
+}) {
   const [searchParams] = useSearchParams()
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState<MissionStatus | 'all'>('all')

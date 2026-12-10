@@ -14,6 +14,7 @@ import { PageHeading } from '@/components/ui/PageHeading'
 import { LearningSection } from '@/features/learning/components/LearningSection'
 import { ProgressBar } from '@/features/learning/components/ProgressBar'
 import { useLearningService } from '@/features/learning/hooks/useLearningService'
+import { LearningServiceStatus } from '@/features/learning/components/LearningServiceStatus'
 import { calculatePhaseProgress } from '@/features/learning/utils/progress'
 
 interface ContentListProps {
@@ -38,7 +39,22 @@ function ContentList({ items }: ContentListProps) {
 
 export function RoadmapPhasePage() {
   const { phaseId = '' } = useParams()
-  const { snapshot, service } = useLearningService()
+  const learning = useLearningService()
+  if (
+    !learning.snapshot ||
+    !learning.service ||
+    learning.lifecycle !== 'ready'
+  ) {
+    return (
+      <LearningServiceStatus
+        lifecycle={learning.lifecycle}
+        connection={learning.connection}
+        error={learning.error}
+        retry={learning.retry}
+      />
+    )
+  }
+  const { snapshot, service } = learning
   const phase = service.getPhase(phaseId)
   if (!phase) return <Navigate to="/roadmap" replace />
 
@@ -51,6 +67,12 @@ export function RoadmapPhasePage() {
 
   return (
     <>
+      <LearningServiceStatus
+        lifecycle={learning.lifecycle}
+        connection={learning.connection}
+        error={learning.error}
+        retry={learning.retry}
+      />
       <PageHeading
         eyebrow={`${phase.month} ${phase.year} · Phase ${phase.order} of 5`}
         title={phase.title}

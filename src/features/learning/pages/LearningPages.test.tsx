@@ -1,39 +1,87 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { ReactNode } from 'react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
+import type { Session, User } from '@supabase/supabase-js'
+import { AuthContext } from '@/features/auth/AuthContext'
+import type { AuthState } from '@/features/auth/types'
 import { developmentMissions } from '@/features/learning/data/developmentMissions'
+import { LearningServiceProvider } from '@/features/learning/providers/LearningServiceProvider'
+import { createDevelopmentLearningService } from '@/features/learning/services/developmentLearningService'
 import { MissionDetailPage } from '@/features/learning/pages/MissionDetailPage'
 import { MissionsPage } from '@/features/learning/pages/MissionsPage'
 import { RoadmapPage } from '@/features/learning/pages/RoadmapPage'
 import { RoadmapPhasePage } from '@/features/learning/pages/RoadmapPhasePage'
 
+function authValue(userId = 'learning-pages-test-user'): AuthState {
+  const user = {
+    id: userId,
+    email: `${userId}@example.invalid`,
+  } as User
+  const session = { user } as Session
+  return {
+    session,
+    user,
+    profile: null,
+    isLoading: false,
+    error: null,
+    signIn: async () => undefined,
+    signUp: async () => undefined,
+    resetPassword: async () => undefined,
+    updatePassword: async () => undefined,
+    refreshProfile: async () => undefined,
+    updateProfile: async () => undefined,
+    signOut: async () => undefined,
+  }
+}
+
+function withLearningProvider(children: ReactNode) {
+  return (
+    <AuthContext.Provider value={authValue()}>
+      <LearningServiceProvider
+        serviceFactory={(userId) =>
+          createDevelopmentLearningService({ userId })
+        }
+      >
+        {children}
+      </LearningServiceProvider>
+    </AuthContext.Provider>
+  )
+}
+
 function renderRoadmap() {
   return render(
-    <MemoryRouter initialEntries={['/roadmap']}>
-      <Routes>
-        <Route path="/roadmap" element={<RoadmapPage />} />
-        <Route path="/roadmap/:phaseId" element={<RoadmapPhasePage />} />
-      </Routes>
-    </MemoryRouter>,
+    withLearningProvider(
+      <MemoryRouter initialEntries={['/roadmap']}>
+        <Routes>
+          <Route path="/roadmap" element={<RoadmapPage />} />
+          <Route path="/roadmap/:phaseId" element={<RoadmapPhasePage />} />
+        </Routes>
+      </MemoryRouter>,
+    ),
   )
 }
 
 function renderMissionList() {
   return render(
-    <MemoryRouter initialEntries={['/missions']}>
-      <MissionsPage />
-    </MemoryRouter>,
+    withLearningProvider(
+      <MemoryRouter initialEntries={['/missions']}>
+        <MissionsPage />
+      </MemoryRouter>,
+    ),
   )
 }
 
 function renderMissionDetail(missionId: string) {
   return render(
-    <MemoryRouter initialEntries={[`/missions/${missionId}`]}>
-      <Routes>
-        <Route path="/missions/:missionId" element={<MissionDetailPage />} />
-      </Routes>
-    </MemoryRouter>,
+    withLearningProvider(
+      <MemoryRouter initialEntries={[`/missions/${missionId}`]}>
+        <Routes>
+          <Route path="/missions/:missionId" element={<MissionDetailPage />} />
+        </Routes>
+      </MemoryRouter>,
+    ),
   )
 }
 
@@ -43,7 +91,7 @@ describe('learning pages', () => {
     renderRoadmap()
 
     expect(
-      screen.getByRole('heading', { name: 'My Roadmap' }),
+      await screen.findByRole('heading', { name: 'My Roadmap' }),
     ).toBeInTheDocument()
     const phaseLinks = screen
       .getAllByRole('link')
@@ -107,19 +155,24 @@ describe('learning pages', () => {
     expect(
       await screen.findByRole('heading', { name: mission.title }),
     ).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Start mission' }))
-    expect(screen.getAllByText('In Progress').length).toBeGreaterThan(0)
+    await user.click(await screen.findByRole('button', { name: 'Start mission' }))
+    expect(await screen.findAllByText('In Progress')).not.toHaveLength(0)
 
     const checkboxes = screen.getAllByRole('checkbox')
     expect(checkboxes).toHaveLength(mission.practicalTasks.length)
-    for (const checkbox of checkboxes) await user.click(checkbox)
+    for (const checkbox of checkboxes) {
+      await user.click(checkbox)
+      await waitFor(() => expect(checkbox).toBeChecked())
+    }
 
     expect(
       screen.getByRole('progressbar', { name: 'Practical task progress' }),
     ).toHaveAttribute('aria-valuenow', '100')
-    await user.click(screen.getByRole('button', { name: 'Complete mission' }))
+    await user.click(
+      screen.getByRole('button', { name: 'Complete mission' }),
+    )
 
-    expect(screen.getAllByText('Completed').length).toBeGreaterThan(0)
+    expect(await screen.findAllByText('Completed')).not.toHaveLength(0)
     expect(
       screen.queryByRole('button', { name: 'Complete mission' }),
     ).not.toBeInTheDocument()

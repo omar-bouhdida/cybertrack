@@ -2,9 +2,9 @@
 
 CYBERTRACK is a personal cybersecurity learning and operations dashboard. This
 project contains a responsive application shell, a data-driven Command Center,
-and working roadmap and daily-mission learning modules. Other workspace
-sections remain placeholders. Supabase and external integrations are
-intentionally not connected yet.
+working roadmap and daily-mission learning modules, local Supabase
+authentication, and profile management. Mission persistence remains in the
+existing development state until its dedicated migration milestone.
 
 ## Development
 
@@ -12,6 +12,19 @@ intentionally not connected yet.
 npm install
 npm run dev
 ```
+
+For local Supabase authentication:
+
+```powershell
+supabase start --workdir C:\cybertrack
+supabase migration up --workdir C:\cybertrack
+Copy-Item .env.example .env.local
+```
+
+Set only `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `.env.local`.
+Use `http://127.0.0.1:54321` and the local anon/publishable key from
+`supabase status --workdir C:\cybertrack`. Never place
+`SUPABASE_SERVICE_ROLE_KEY` or `SECRET_KEY` in a Vite variable.
 
 Run the production type-check and build with `npm run build`, and lint with
 `npm run lint`. Validate the complete learning curriculum with

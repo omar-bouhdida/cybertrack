@@ -12,5 +12,10 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true
   },
-  "include": ["playwright.config.ts", "tests/e2e/**/*.ts"]
+  "include": [
+    "playwright.config.ts",
+    "tests/e2e/**/*.ts",
+    "tests/integration/**/*.ts",
+    "scripts/evidence-cleanup-worker.test.ts"
+  ]
 }

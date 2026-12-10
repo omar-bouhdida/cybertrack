@@ -21,10 +21,15 @@ import { Link, useParams } from 'react-router-dom'
 import { PageHeading } from '@/components/ui/PageHeading'
 import { LearningSection } from '@/features/learning/components/LearningSection'
 import { MissionStatusBadge } from '@/features/learning/components/MissionStatusBadge'
+import { LearningServiceStatus } from '@/features/learning/components/LearningServiceStatus'
 import { ProgressBar } from '@/features/learning/components/ProgressBar'
 import { useLearningService } from '@/features/learning/hooks/useLearningService'
 import { getElapsedMissionSeconds } from '@/features/learning/services/developmentLearningService'
-import type { ServiceResult } from '@/features/learning/types'
+import type {
+  LearningService,
+  LearningServiceSnapshot,
+  ServiceResult,
+} from '@/features/learning/types'
 
 function InlineList({ items }: { items: string[] }) {
   return (
@@ -61,7 +66,51 @@ export function MissionDetailPage() {
 }
 
 function MissionDetailContent({ missionId }: { missionId: string }) {
-  const { snapshot, service } = useLearningService()
+  const learning = useLearningService()
+  if (
+    !learning.snapshot ||
+    !learning.service ||
+    learning.lifecycle !== 'ready'
+  ) {
+    return (
+      <LearningServiceStatus
+        lifecycle={learning.lifecycle}
+        connection={learning.connection}
+        error={learning.error}
+        retry={learning.retry}
+      />
+    )
+  }
+
+  return (
+    <>
+      <LearningServiceStatus
+        lifecycle={learning.lifecycle}
+        connection={learning.connection}
+        error={learning.error}
+        retry={learning.retry}
+      />
+      <MissionDetailReady
+        missionId={missionId}
+        snapshot={learning.snapshot}
+        service={learning.service}
+        isSaving={learning.savingMissionIds.includes(missionId)}
+      />
+    </>
+  )
+}
+
+function MissionDetailReady({
+  missionId,
+  snapshot,
+  service,
+  isSaving,
+}: {
+  missionId: string
+  snapshot: LearningServiceSnapshot
+  service: LearningService
+  isSaving: boolean
+}) {
   const mission = service.getMission(missionId)
   const userState = snapshot.missionStates[missionId]
   const [feedback, setFeedback] = useState('')
@@ -117,6 +166,27 @@ function MissionDetailContent({ missionId }: { missionId: string }) {
 
   function showResult(result: ServiceResult, successText: string) {
     setFeedback(getFeedback(result, successText))
+  }
+
+  async function showAsyncResult(
+    resultPromise: Promise<ServiceResult>,
+    successText: string,
+  ) {
+    setFeedback('Saving mission status…')
+    try {
+      showResult(await resultPromise, successText)
+    } catch (caught) {
+      showResult(
+        {
+          success: false,
+          error:
+            caught instanceof Error
+              ? caught.message
+              : 'Mission status could not be saved.',
+        },
+        successText,
+      )
+    }
   }
 
   function handleEvidenceSubmit(event: FormEvent<HTMLFormElement>) {
@@ -202,9 +272,9 @@ function MissionDetailContent({ missionId }: { missionId: string }) {
                     <input
                       type="checkbox"
                       checked={checked}
-                      disabled={!canEditTasks}
+                      disabled={!canEditTasks || isSaving}
                       onChange={() => {
-                        showResult(
+                        void showAsyncResult(
                           service.toggleTask(mission.id, task.id),
                           'Task checklist updated.',
                         )
@@ -315,11 +385,12 @@ function MissionDetailContent({ missionId }: { missionId: string }) {
                   <button
                     type="button"
                     disabled={
+                      isSaving ||
                       userState.status === 'completed' ||
                       userState.status === 'skipped'
                     }
                     onClick={() =>
-                      showResult(
+                      void showAsyncResult(
                         service.startTimer(mission.id),
                         'Timer started.',
                       )
@@ -369,8 +440,9 @@ function MissionDetailContent({ missionId }: { missionId: string }) {
               {userState.status === 'skipped' ? (
                 <button
                   type="button"
+                  disabled={isSaving}
                   onClick={() =>
-                    showResult(
+                    void showAsyncResult(
                       service.restoreMission(mission.id),
                       'Mission restored to available.',
                     )
@@ -384,8 +456,9 @@ function MissionDetailContent({ missionId }: { missionId: string }) {
                   {userState.status === 'available' && (
                     <button
                       type="button"
+                      disabled={isSaving}
                       onClick={() =>
-                        showResult(
+                        void showAsyncResult(
                           service.startMission(mission.id),
                           'Mission moved to in progress.',
                         )
@@ -398,8 +471,9 @@ function MissionDetailContent({ missionId }: { missionId: string }) {
                   {userState.status !== 'completed' && (
                     <button
                       type="button"
+                      disabled={isSaving}
                       onClick={() =>
-                        showResult(
+                        void showAsyncResult(
                           service.skipMission(mission.id),
                           'Mission marked as skipped.',
                         )
@@ -412,9 +486,12 @@ function MissionDetailContent({ missionId }: { missionId: string }) {
                   {userState.status !== 'completed' && (
                     <button
                       type="button"
-                      disabled={completedTasks !== mission.practicalTasks.length}
+                      disabled={
+                        isSaving ||
+                        completedTasks !== mission.practicalTasks.length
+                      }
                       onClick={() =>
-                        showResult(
+                        void showAsyncResult(
                           service.completeMission(mission.id),
                           'Mission completed.',
                         )

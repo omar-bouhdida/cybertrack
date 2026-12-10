@@ -5,6 +5,22 @@ test('completes a mission through the roadmap and verifies progress', async ({
 }) => {
   await page.goto('/')
   await expect(
+    page.getByRole('heading', { name: 'Sign in' }),
+  ).toBeVisible()
+  await page.getByRole('link', { name: 'Create an account' }).click()
+  await expect(
+    page.getByRole('heading', { name: 'Register' }),
+  ).toBeVisible()
+
+  const email = `playwright-${Date.now()}@example.invalid`
+  await page.getByLabel('Email').fill(email)
+  await page.getByLabel('Password', { exact: true }).fill('Cybertrack123!')
+  await page
+    .getByLabel('Confirm password')
+    .fill('Cybertrack123!')
+  await page.getByRole('button', { name: 'Create account' }).click()
+
+  await expect(
     page.getByRole('heading', { name: 'Your command center' }),
   ).toBeVisible()
 

@@ -10,10 +10,16 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+.worker-build
 *.local
+.env
+.env.*
+!.env.example
 coverage
 playwright-report
 test-results
+supabase/.branches
+supabase/.temp
 
 # Editor directories and files
 .vscode/*

@@ -9,8 +9,14 @@ import {
 import { Link } from 'react-router-dom'
 import { PageHeading } from '@/components/ui/PageHeading'
 import { MissionStatusBadge } from '@/features/learning/components/MissionStatusBadge'
+import { LearningServiceStatus } from '@/features/learning/components/LearningServiceStatus'
 import { useLearningService } from '@/features/learning/hooks/useLearningService'
-import type { CurriculumSlot, MissionStatus } from '@/features/learning/types'
+import type {
+  CurriculumSlot,
+  LearningService,
+  LearningServiceSnapshot,
+  MissionStatus,
+} from '@/features/learning/types'
 
 const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const calendarStatuses: MissionStatus[] = [
@@ -62,7 +68,45 @@ function statusColor(status: MissionStatus): string {
 }
 
 export function MissionCalendarPage() {
-  const { snapshot, service } = useLearningService()
+  const learning = useLearningService()
+  if (
+    !learning.snapshot ||
+    !learning.service ||
+    learning.lifecycle !== 'ready'
+  ) {
+    return (
+      <LearningServiceStatus
+        lifecycle={learning.lifecycle}
+        connection={learning.connection}
+        error={learning.error}
+        retry={learning.retry}
+      />
+    )
+  }
+
+  return (
+    <>
+      <LearningServiceStatus
+        lifecycle={learning.lifecycle}
+        connection={learning.connection}
+        error={learning.error}
+        retry={learning.retry}
+      />
+      <MissionCalendarContent
+        snapshot={learning.snapshot}
+        service={learning.service}
+      />
+    </>
+  )
+}
+
+function MissionCalendarContent({
+  snapshot,
+  service,
+}: {
+  snapshot: LearningServiceSnapshot
+  service: LearningService
+}) {
   const phases = service.getPhases()
   const slots = service.getCurriculumSlots()
   const [selectedPhaseId, setSelectedPhaseId] = useState(phases[0]?.id ?? '')
